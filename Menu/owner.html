@@ -5,8 +5,6 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Owner Dashboard</title>
   <link rel="manifest" href="owner-manifest.json" />
-  <link rel="apple-touch-icon" href="owner-icon-192.png" />
-  <meta name="theme-color" content="#120f0c" />
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://unpkg.com/lucide@latest"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
@@ -259,6 +257,19 @@
       border-color: rgba(245, 220, 176, 0.6);
       box-shadow: 0 5px 18px rgba(188, 137, 75, 0.2);
     }
+    .owner-settings > summary {
+      list-style: none;
+      cursor: pointer;
+    }
+    .owner-settings > summary::-webkit-details-marker {
+      display: none;
+    }
+    .owner-kpi-row:not(.is-visible) {
+      display: none;
+    }
+    .owner-kpi-row.is-visible {
+      display: grid;
+    }
     .dashboard-stat {
       position: relative;
       overflow: hidden;
@@ -375,24 +386,31 @@
         </div>
       </div>
 
-      <div class="flex items-center gap-2">
-        <a href="customer.html" class="inline-flex items-center gap-2 px-3.5 py-2.5 rounded-xl bg-[#19251e] hover:bg-[#23342a] border border-[#D8AD70]/25 text-[#e6d5b9] font-semibold text-xs transition">
-          <i data-lucide="external-link" class="w-3.5 h-3.5"></i>
-          Customer view
-        </a>
-        <button type="button" onclick="openResetDialog()" class="inline-flex items-center gap-2 px-3.5 py-2.5 rounded-xl bg-rose-950/50 hover:bg-rose-900/60 border border-rose-400/30 text-rose-200 font-semibold text-xs transition">
-          <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
-          Reset Dashboard
-        </button>
-        <button type="button" onclick="installApp()" class="inline-flex items-center gap-2 px-3.5 py-2.5 rounded-xl bg-[#E6B46A] hover:bg-[#d49f52] text-[#14100C] font-extrabold text-xs transition">
-          <i data-lucide="download" class="w-3.5 h-3.5"></i>
-          Install app
-        </button>
-        <button type="button" onclick="logoutOwner()" class="inline-flex items-center gap-2 px-3.5 py-2.5 rounded-xl bg-[#19251e] hover:bg-[#23342a] border border-[#D8AD70]/25 text-[#e6d5b9] font-semibold text-xs transition">
-          <i data-lucide="log-out" class="w-3.5 h-3.5"></i>
-          Logout
-        </button>
-      </div>
+      <details id="owner-settings" class="owner-settings relative ml-auto">
+        <summary class="inline-flex min-h-11 items-center gap-2 rounded-xl border border-[#D8AD70]/30 bg-[#19251e] px-3.5 py-2.5 text-xs font-bold text-[#e6d5b9] transition hover:bg-[#23342a] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E6B46A]">
+          <i data-lucide="settings-2" class="h-4 w-4"></i>
+          Settings
+          <i data-lucide="chevron-down" class="h-3.5 w-3.5"></i>
+        </summary>
+        <div class="absolute right-0 top-full z-40 mt-2 w-56 overflow-hidden rounded-2xl border border-[#D8AD70]/25 bg-[#121b16] p-1.5 shadow-2xl">
+          <a href="customer.html" class="flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-left text-xs font-semibold text-[#e6d5b9] transition hover:bg-white/5">
+            <i data-lucide="external-link" class="h-4 w-4"></i>
+            Customer view
+          </a>
+          <button type="button" id="owner-install-button" onclick="document.getElementById('owner-settings').open = false; installOwnerApp()" class="flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-left text-xs font-semibold text-[#e6d5b9] transition hover:bg-white/5">
+            <i data-lucide="download" class="h-4 w-4"></i>
+            Install app
+          </button>
+          <button type="button" onclick="document.getElementById('owner-settings').open = false; openResetDialog()" class="flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-left text-xs font-semibold text-rose-200 transition hover:bg-rose-950/40">
+            <i data-lucide="trash-2" class="h-4 w-4"></i>
+            Reset dashboard
+          </button>
+          <button type="button" onclick="document.getElementById('owner-settings').open = false; logoutOwner()" class="flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-left text-xs font-semibold text-[#e6d5b9] transition hover:bg-white/5">
+            <i data-lucide="log-out" class="h-4 w-4"></i>
+            Logout
+          </button>
+        </div>
+      </details>
     </div>
 
     <!-- Navigation Tabs -->
@@ -435,7 +453,7 @@
     </section>
 
     <!-- KPI Row -->
-    <section class="grid grid-cols-2 md:grid-cols-5 gap-3">
+    <section id="owner-kpi-row" class="owner-kpi-row grid grid-cols-2 md:grid-cols-5 gap-3" aria-label="Income and expense summary">
       <div class="dashboard-stat border rounded-2xl p-4">
         <div class="flex items-center justify-between"><p class="text-[11px] uppercase tracking-wider text-[#b8b9a8] font-bold">All Orders</p><i data-lucide="clipboard-list" class="dashboard-stat-icon w-4 h-4"></i></div>
         <p id="kpi-orders" class="text-2xl font-extrabold text-[#D8AD70] mt-2">0</p>
@@ -859,6 +877,35 @@
       await db.auth.signOut();
     }
 
+    let ownerInstallPrompt = null;
+
+    window.addEventListener('beforeinstallprompt', event => {
+      event.preventDefault();
+      ownerInstallPrompt = event;
+    });
+
+    window.addEventListener('appinstalled', () => {
+      ownerInstallPrompt = null;
+      document.getElementById('owner-install-button').classList.add('hidden');
+    });
+
+    async function installOwnerApp() {
+      if (!ownerInstallPrompt) {
+        window.alert('To install, use your browser menu and choose Install app or Add to Home screen.');
+        return;
+      }
+
+      const installPrompt = ownerInstallPrompt;
+      ownerInstallPrompt = null;
+      try {
+        await installPrompt.prompt();
+        const choice = await installPrompt.userChoice;
+        if (choice.outcome === 'accepted') document.getElementById('owner-install-button').classList.add('hidden');
+      } catch (error) {
+        window.alert(`Could not start app installation: ${error.message}`);
+      }
+    }
+
     function setResetDialogStage(stage, message = '') {
       ['reset-pin-setup', 'reset-pin-entry', 'reset-confirmation', 'reset-complete'].forEach(id => {
         document.getElementById(id).classList.toggle('hidden', id !== stage);
@@ -1060,6 +1107,7 @@
 
     function setOwnerTab(tab) {
       activeOwnerTab = tab;
+      document.getElementById('owner-kpi-row').classList.toggle('is-visible', tab === 'finance');
       const welcomePanel = document.getElementById('owner-welcome-panel');
       if (welcomePanel) welcomePanel.classList.toggle('hidden', tab !== 'live');
       ['live', 'history', 'menu', 'finance', 'tables'].forEach(t => {
@@ -1568,25 +1616,10 @@
       setInterval(refresh, 10000); // backup if the live connection drops
     }
 
-    let installPrompt = null;
-    window.addEventListener('beforeinstallprompt', event => {
-      event.preventDefault();
-      installPrompt = event;
-    });
-
-    async function installApp() {
-      if (!installPrompt) {
-        window.alert('To install: open the Chrome menu (three dots) and choose "Install app" or "Add to Home screen". On iPhone, use Safari: Share, then Add to Home Screen. If it is already installed, open it from your home screen.');
-        return;
-      }
-      installPrompt.prompt();
-      await installPrompt.userChoice;
-      installPrompt = null;
-    }
-
     initializeOwnerAuthentication();
-    if ('serviceWorker' in navigator) {
-      navigator.serviceWorker.register('service-worker.js').catch(error => console.error(error));
+    if ('serviceWorker' in navigator && window.location.protocol !== 'file:') {
+      navigator.serviceWorker.register('./service-worker.js')
+        .catch(error => console.error('Could not register the owner app service worker.', error));
     }
   </script>
 </body>
