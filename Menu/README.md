@@ -24,3 +24,4 @@ On a new database, open the **Menu** tab and press **load the demo menu**, or ad
 
 ## Customer greetings
 Customer greetings follow the device's local time and use an offline schedule in `customer.html` for recurring occasions such as New Year, Valentine's Day, Maghe Sankranti, Nepali New Year, and Christmas. This schedule does not sync with Google; dates for festivals that move each year should be updated in the schedule when confirmed.
+update
